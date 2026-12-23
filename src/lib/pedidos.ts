@@ -197,6 +197,7 @@ export async function exportarPedidoPDF(id: string) {
  */
 export async function exportarPedidoExcelFabrica(id: string) {
   const [XLSX, p] = await Promise.all([import('xlsx'), cargarPedidoCompleto(id)])
+  const ls = lineas(p)
   const datos: (string | number)[][] = [
     ['PEDIDO', p.order_number],
     ['Fecha', formatFecha(p.created_at)],
@@ -205,7 +206,8 @@ export async function exportarPedidoExcelFabrica(id: string) {
     ['Temporada', p.season ?? ''],
     [],
     ['Codigo', 'Descripcion', 'Color', 'Talla', 'Cantidad'],
-    ...lineas(p).map((l) => [l.codigo, l.descripcion, l.color, l.talla, l.cantidad]),
+    ...ls.map((l) => [l.codigo, l.descripcion, l.color, l.talla, l.cantidad]),
+    ['', '', '', 'TOTAL', ls.reduce((s, l) => s + l.cantidad, 0)],
   ]
   const ws = XLSX.utils.aoa_to_sheet(datos)
   ws['!cols'] = [{ wch: 14 }, { wch: 36 }, { wch: 14 }, { wch: 8 }, { wch: 10 }]
@@ -264,6 +266,7 @@ export async function exportarPedidoExcel(id: string, conCosto: boolean) {
   const [XLSX, p] = await Promise.all([import('xlsx'), cargarPedidoCompleto(id)])
   const t = totalesPedido(p.order_items, p.discount_pct)
   const ls = lineas(p)
+  const unidades = ls.reduce((s, l) => s + l.cantidad, 0)
 
   const encabezado = ['Codigo', 'Descripcion', 'Color', 'Talla', 'Cantidad', 'P. Venta (Gs)', ...(conCosto ? ['P. Costo (US$)'] : []), 'Subtotal (Gs)']
   const filas = ls.map((l) => [
@@ -291,6 +294,7 @@ export async function exportarPedidoExcel(id: string, conCosto: boolean) {
     [],
     encabezado,
     ...filas,
+    ['', '', '', 'Unidades', unidades],
     [],
     [...Array(hueco + 2).fill(''), 'Subtotal', t.subtotal],
     [...Array(hueco + 2).fill(''), `Descuento (${p.discount_pct}%)`, -t.descuento],
