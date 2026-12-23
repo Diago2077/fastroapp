@@ -20,6 +20,7 @@ import { formatFecha, formatGs, formatUsd, normalizar, totalesPedido } from '@/l
 import {
   cambioSoloAdmin,
   exportarPedidoExcel,
+  exportarPedidoExcelFabrica,
   exportarPedidoPDF,
   SIGUIENTE_ESTADO,
   TONO_ESTADO,
@@ -357,7 +358,7 @@ export function PedidoModal({
   }
 
   /** Exportar guarda antes los cambios pendientes, para que el archivo refleje lo que se ve. */
-  async function exportar(formato: 'pdf' | 'excel') {
+  async function exportar(formato: 'pdf' | 'excel' | 'fabrica') {
     if (exportando.current || !pedidoId) return
     exportando.current = true
     try {
@@ -367,6 +368,7 @@ export function PedidoModal({
         onCambio()
       }
       if (formato === 'pdf') await exportarPedidoPDF(pedidoId)
+      else if (formato === 'fabrica') await exportarPedidoExcelFabrica(pedidoId)
       else await exportarPedidoExcel(pedidoId, can('can_see_cost'))
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'No se pudo exportar el pedido.')
@@ -406,7 +408,10 @@ export function PedidoModal({
     : [
         { etiqueta: 'PDF', icono: <FileDown />, onClick: () => exportar('pdf') },
         ...(can('can_export_excel')
-          ? [{ etiqueta: 'Excel', icono: <FileSpreadsheet />, onClick: () => exportar('excel') }]
+          ? [
+              { etiqueta: 'Excel', icono: <FileSpreadsheet />, onClick: () => exportar('excel') },
+              { etiqueta: 'Excel para fabrica', icono: <FileSpreadsheet />, onClick: () => exportar('fabrica') },
+            ]
           : []),
         ...(can('can_create_orders') && onDuplicar
           ? [{ etiqueta: 'Duplicar', icono: <Copy />, onClick: pedirDuplicar }]

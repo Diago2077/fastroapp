@@ -190,6 +190,30 @@ export async function exportarPedidoPDF(id: string) {
   doc.save(`${p.order_number}.pdf`)
 }
 
+/**
+ * Excel para enviar a la fabrica: solo lo que la fabrica necesita saber. Sin
+ * precios ni totales, sin datos del cliente (solo su codigo), estado, envio,
+ * vendedor ni observacion.
+ */
+export async function exportarPedidoExcelFabrica(id: string) {
+  const [XLSX, p] = await Promise.all([import('xlsx'), cargarPedidoCompleto(id)])
+  const datos: (string | number)[][] = [
+    ['PEDIDO', p.order_number],
+    ['Fecha', formatFecha(p.created_at)],
+    ['Cliente', p.clients?.code ?? ''],
+    ['Proveedor', p.providers?.name ?? ''],
+    ['Temporada', p.season ?? ''],
+    [],
+    ['Codigo', 'Descripcion', 'Color', 'Talla', 'Cantidad'],
+    ...lineas(p).map((l) => [l.codigo, l.descripcion, l.color, l.talla, l.cantidad]),
+  ]
+  const ws = XLSX.utils.aoa_to_sheet(datos)
+  ws['!cols'] = [{ wch: 14 }, { wch: 36 }, { wch: 14 }, { wch: 8 }, { wch: 10 }]
+  const wb = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(wb, ws, p.order_number)
+  XLSX.writeFile(wb, `${p.order_number}-fabrica.xlsx`)
+}
+
 interface LineaDetalle {
   pedido: PedidoCompleto
   linea: ReturnType<typeof lineas>[number]
